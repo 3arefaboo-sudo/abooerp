@@ -36,6 +36,18 @@ class ShipmentsViewModel(private val apiService: ApiService) : ViewModel() {
     private val _details = MutableStateFlow<Map<String, ShipmentPortalDetails>>(emptyMap())
     val details: StateFlow<Map<String, ShipmentPortalDetails>> = _details.asStateFlow()
 
+    sealed class SearchState {
+        object Idle : SearchState()
+        object Loading : SearchState()
+        data class Results(val query: String, val shipments: List<Shipment>) : SearchState()
+        data class Error(val message: String) : SearchState()
+    }
+
+    private val _search = MutableStateFlow<SearchState>(SearchState.Idle)
+    val search: StateFlow<SearchState> = _search.asStateFlow()
+    private var searchJob: kotlinx.coroutines.Job? = null
+    private var lastSearchQuery: String = ""
+
     init {
         loadShipments()
     }
@@ -80,18 +92,6 @@ class ShipmentsViewModel(private val apiService: ApiService) : ViewModel() {
             }
         }
     }
-
-    sealed class SearchState {
-        object Idle : SearchState()
-        object Loading : SearchState()
-        data class Results(val query: String, val shipments: List<Shipment>) : SearchState()
-        data class Error(val message: String) : SearchState()
-    }
-
-    private val _search = MutableStateFlow<SearchState>(SearchState.Idle)
-    val search: StateFlow<SearchState> = _search.asStateFlow()
-    private var searchJob: kotlinx.coroutines.Job? = null
-    private var lastSearchQuery: String = ""
 
     /** الشحنة من قائمة اليوم أو من نتائج البحث (لفتح التفاصيل). */
     fun findShipment(id: String): Shipment? {
