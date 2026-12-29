@@ -69,6 +69,8 @@ interface ApiService {
         @Query("limit") limit: Int = 500,
         /** "incoming" = rows headed to this branch's city (read-only). */
         @Query("direction") direction: String? = null,
+        @Query("includeLoaded") includeLoaded: Boolean? = null,
+        @Query("exactLine") exactLine: Boolean? = null,
     ): ApiResponse<List<LedgerRowRemote>>
 
     // Real, existing endpoint (same one the desktop accountant screen

@@ -88,6 +88,7 @@ fun AppNavigation() {
                 apiService = container.apiService,
                 authStorage = container.authStorage,
                 queueStorage = container.ledgerQueueStorage,
+                printerManager = container.printerManager,
                 onBack = { navController.popBackStack() },
                 onLogout = {
                     authViewModel.logout()

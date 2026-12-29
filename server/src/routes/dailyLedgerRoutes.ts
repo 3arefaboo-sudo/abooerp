@@ -114,6 +114,8 @@ export function createDailyLedgerRouter(
         dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         lineLabel: z.string().optional(),
+        /** عند true يلتزم الخادم بفلتر lineLabel حرفياً حتى لحساب manager_mobile */
+        exactLine: z.coerce.boolean().optional(),
         driverId: uuid.optional(),
         vehicleId: uuid.optional(),
         includeLoaded: z.coerce.boolean().optional(),
@@ -188,13 +190,24 @@ export function createDailyLedgerRouter(
         return;
       }
 
+      const isManagerMobile = roleCode === 'manager_mobile';
       const canViewLoadedRows = canUseDailyLedgerAction(
         roleCode,
         userType,
         permissions,
         DAILY_LEDGER_VIEW_LOADED_PERMISSION,
       );
-      const includeLoaded = canViewLoadedRows ? q.includeLoaded : false;
+      const includeLoaded = canViewLoadedRows
+        ? (q.includeLoaded ?? (isManagerMobile ? true : false))
+        : false;
+      // تطبيق أندرويد لحساب الإدارة (الإصدارات الحالية) يرسل lineLabel='استلام تابلت'
+      // ثابتاً، بينما يقوم المكتب لاحقاً بنقل السطور إلى 'فرع حلب' وغيرها فتختفي من
+      // شاشة المدير عند التحديث أو عند البحث في تواريخ سابقة (مثل 2026-12-23).
+      // نتجاهل الفلتر الثابت لهذا الدور إلا إذا طُلبت مطابقة حرفية عبر exactLine=true.
+      const effectiveLineLabel =
+        isManagerMobile && q.lineLabel === 'استلام تابلت' && !q.exactLine
+          ? undefined
+          : q.lineLabel;
 
       const createdByUserId = dailyLedgerOwnerUserId(roleCode, userType, scope.userId, permissions);
       const rows = await service.listRows(scope, {
@@ -202,10 +215,10 @@ export function createDailyLedgerRouter(
         ledgerDate: q.ledgerDate,
         dateFrom: q.dateFrom,
         dateTo: q.dateTo,
-        lineLabel: q.lineLabel,
+        lineLabel: effectiveLineLabel,
         driverId: q.driverId,
         vehicleId: q.vehicleId,
-        includeLoaded: includeLoaded ?? false,
+        includeLoaded,
         onlyWithData: q.onlyWithData,
         createdByUserId,
         q: q.q,
@@ -213,7 +226,7 @@ export function createDailyLedgerRouter(
         parcelType: q.parcelType,
         senderName: q.senderName,
         receiverName: q.receiverName,
-        limit: q.limit ?? 250,
+        limit: q.limit ?? (isManagerMobile ? 1000 : 250),
         offset: q.offset ?? 0,
       });
       res.setHeader('X-Daily-Ledger-View-Scope', viewAllEntries ? 'all' : 'own');

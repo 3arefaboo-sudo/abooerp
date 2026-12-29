@@ -118,6 +118,13 @@ data class LedgerRowRemote(
     @com.squareup.moshi.Json(name = "created_by") val createdBy: String? = null,
     @com.squareup.moshi.Json(name = "created_by_name") val createdByName: String? = null,
     @com.squareup.moshi.Json(name = "source_branch_name") val sourceBranchName: String? = null,
+    @com.squareup.moshi.Json(name = "line_label") val lineLabel: String? = null,
+    @com.squareup.moshi.Json(name = "ledger_date") val ledgerDate: String? = null,
+    @com.squareup.moshi.Json(name = "driver_label") val driverLabel: String? = null,
+    @com.squareup.moshi.Json(name = "vehicle_label") val vehicleLabel: String? = null,
+    @com.squareup.moshi.Json(name = "trip_no") val tripNo: String? = null,
+    @com.squareup.moshi.Json(name = "posted_shipment_id") val postedShipmentId: String? = null,
+    @com.squareup.moshi.Json(name = "loaded_at") val loadedAt: String? = null,
 )
 
 // Field order mirrors the real desktop ledger table exactly (server of
